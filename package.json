@@ -8,7 +8,8 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node tests/agenda.test.mjs"
+    "test": "node tests/agenda.test.mjs",
+    "test:browser": "node --test tests/browser.test.mjs"
   },
   "main": "./src/agenda.mjs",
   "exports": "./src/agenda.mjs",
@@ -16,5 +17,8 @@
     "src/agenda.mjs"
   ],
   "description": "Organize retornos de orçamentos a partir de datas locais e situações.",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
 }

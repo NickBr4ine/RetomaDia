@@ -31,6 +31,8 @@ Abra **dist/index.html**. Esse arquivo contém toda a interface e funciona sem s
 
 A agenda usa o armazenamento local do navegador, sem conta ou sincronização. O acesso aos dados de arquivos locais varia entre navegadores. Mover o HTML, abrir outra cópia ou limpar os dados do navegador pode tornar sua agenda inacessível. Se a gravação falhar, um aviso informa que as mudanças estão apenas na aba atual.
 
+Quando duas abas compartilham a agenda, o navegador coordena as gravações. Se outra aba salvar primeiro, a versão gravada é preservada. A aba desatualizada mantém suas alterações em memória e avisa para exportar um backup antes de sair. Se o navegador não oferecer a coordenação, as alterações ficam só na aba atual.
+
 Use **Backup → Exportar JSON** regularmente. O arquivo contém dados em texto simples. Guarde-o em local seguro. Para restaurar, selecione o JSON de até 2 MiB na mesma janela e escolha **Importar backup**. O aplicativo valida o formato e pede confirmação antes de substituir toda a agenda.
 
 O limite é de 1.000 retornos, incluindo encerrados. Use apelidos de até 60 caracteres e serviços de até 100. Valores vão de R$ 0,00 a R$ 9.999.999,99. Digite sem separador de milhar. As datas usam o calendário local do aparelho. Não há notificações automáticas.
@@ -63,6 +65,8 @@ const text = message({ client: 'Ateliê Ipê', service: 'pintura' })
 - Entradas inválidas nessas funções lançam `Error`. Os [testes](tests/agenda.test.mjs) cobrem a API, mudanças de situação, datas, valores e backups.
 
 Para atualizar a cópia de distribuição após editar o código, execute `npm run build -- --portable`.
+
+Para rodar os testes de salvamento no Chromium, gere `dist/index.html`, instale o navegador com `npx playwright install chromium` e execute `npm run test:browser`. Os testes abrem o HTML local em abas do mesmo perfil temporário.
 
 ## Licença
 
