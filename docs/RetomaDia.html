@@ -390,6 +390,12 @@ let editing = null
 let today = localDate()
 let snapshot = null
 let temporary = false
+let writes = Promise.resolve()
+
+function warnBeforeLeaving(event) {
+  event.preventDefault()
+  event.returnValue = true
+}
 
 function warn(text) {
   temporary = true
@@ -406,24 +412,39 @@ try {
 
 const active = () => demo ?? personal
 
+async function persist(records) {
+  if (temporary) return
+  try {
+    const locks = navigator.locks
+    if (locks) {
+      const saved = await locks.request(storageKey, () => {
+        if (localStorage.getItem(storageKey) !== snapshot) return false
+        const text = encode(records)
+        localStorage.setItem(storageKey, text)
+        snapshot = text
+        return true
+      })
+      if (saved) {
+        if (personal === records) window.removeEventListener('beforeunload', warnBeforeLeaving)
+        return
+      }
+      warn('Outra aba alterou a agenda. Suas mudanças não vão sobrescrever a outra versão.')
+    } else {
+      warn('Este navegador não permite coordenar o salvamento entre abas.')
+    }
+  } catch {
+    warn('O navegador não permitiu salvar a agenda.')
+  }
+  render()
+}
+
 function save(records) {
   if (demo !== null) {
     demo = records
   } else {
     personal = records
-    if (!temporary) {
-      try {
-        if (localStorage.getItem(storageKey) !== snapshot) {
-          warn('Outra aba alterou a agenda. Suas mudanças não vão sobrescrever a outra versão.')
-        } else {
-          const text = encode(records)
-          localStorage.setItem(storageKey, text)
-          snapshot = text
-        }
-      } catch {
-        warn('O navegador não permitiu salvar a agenda.')
-      }
-    }
+    window.addEventListener('beforeunload', warnBeforeLeaving)
+    if (!temporary) writes = writes.then(() => persist(records))
   }
   render()
 }
