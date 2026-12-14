@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RetomaDia • Agenda de orçamentos</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5L9 20l-6 1ZM13 6l5 5"/></symbol>
+    <symbol id="talk" viewBox="0 0 24 24"><path d="M5 17a9 9 0 1 1 4 3l-6 1ZM8 10h8m-8 4h5"/></symbol>
+    <symbol id="backup" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap line">
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 40 40" width="38" height="38">
+          <rect x="2" y="5" width="36" height="33" rx="10" fill="#4a3ecc"/>
+          <path d="M12 3v7m16-7v7" stroke="#a49bf9" stroke-width="5" stroke-linecap="round"/>
+          <path d="m15 16-5 5 5 5m-4-5h13a5 5 0 0 1 0 10h-4" stroke="white" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>RetomaDia
+      </div>
+      <button id="backupBtn"><svg aria-hidden="true"><use href="#backup"/></svg>Backup</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="line heading">
+      <div><p id="today"></p><h1>Minha agenda</h1></div>
+      <button class="primary" id="create"><svg aria-hidden="true"><use href="#plus"/></svg>Novo retorno</button>
+    </div>
+    <p id="warning" role="alert" hidden></p>
+    <div class="line mode">
+      <span id="modeText">Seus orçamentos ficam só neste navegador. Faça backups regulares.</span>
+      <button id="mode">Ver demonstração</button>
+    </div>
+    <div id="tabs" role="group" aria-label="Filtrar retornos"></div>
+    <div id="empty" hidden>
+      <svg class="art" viewBox="0 0 260 200" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M28 127C4 45 101-2 185 24c82 25 68 139 4 152C98 195 38 170 28 127Z" fill="#e6e7ff"/>
+        <g transform="rotate(-8 125 100)" stroke="#242243" stroke-width="3">
+          <path d="M60 62Q60 42 78 42h104q17 0 17 16v91q0 17-17 17H80q-20 0-20-17Z" fill="#ababef"/>
+          <path d="M54 51q0-16 17-16h106q15 0 15 15v76l-32 30H69q-15 0-15-16Z" fill="white"/>
+          <path d="M54 70V51q0-16 17-16h106q15 0 15 15v20Z" fill="#4a3ecc"/>
+          <path d="M160 156v-16q0-14 13-14h19Z" fill="#ffb08d"/>
+          <path d="M79 48q-5-27 5-27 11-1 11 14m54 13q-5-27 5-27 11-1 11 14"/>
+          <g stroke="#c4c1e7" stroke-width="5"><path d="M78 89h12m13 0h12m13 0h12m13 0h12M78 111h12m13 0h12m38 0h12M78 133h12m13 0h12m13 0h12"/></g>
+          <path d="m124 110 8 8 14-18" stroke-width="5" stroke="#4a3ecc"/>
+        </g>
+        <path d="m201 34 5-13m6 24 14-9m-10 22 14 1M30 111l-11-6m12 21-13 3" stroke="#b83c20" stroke-width="4"/>
+      </svg>
+      <div><h2>Nenhum retorno agendado</h2><p>Enviou um orçamento? Anote quando voltar a falar com o cliente.</p>
+        <button class="primary" id="first">Agendar primeiro retorno</button>
+      </div>
+    </div>
+    <p id="filtered" hidden>Nenhum retorno neste filtro.</p>
+    <ul id="list"></ul>
+    <p class="hint">A agenda não envia mensagens nem notificações.</p>
+  </main>
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <form id="fields">
+      <div class="line"><h2 id="editorTitle">Novo retorno</h2><button class="close" type="button" aria-label="Fechar"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+      <label>Apelido do cliente<input id="client" required maxlength="60" placeholder="Ex. Ateliê Ipê" autofocus></label>
+      <label>Serviço<input id="service" required maxlength="100" placeholder="Ex. Pintura da fachada"></label>
+      <label>Data do retorno<input type="date" min="1000-01-01" max="9999-12-31" id="date" required></label>
+      <label>Valor em R$ (opcional)<input id="value" inputmode="decimal" placeholder="Ex. 250,50"></label>
+      <p id="formError" role="alert"></p>
+      <div class="line"><button id="remove" type="button">Excluir</button><button class="primary">Salvar retorno</button></div>
+    </form>
+  </dialog>
+  <dialog id="contact" aria-labelledby="messageTitle">
+    <div class="line"><h2 id="messageTitle">Mensagem de retorno</h2><button class="close" aria-label="Fechar"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+    <label>Revise o texto antes de copiar<textarea id="content" rows="6"></textarea></label>
+    <button class="primary" id="copy">Copiar mensagem</button>
+    <p id="copyResult" role="status"></p>
+  </dialog>
+  <dialog id="files" aria-labelledby="filesTitle">
+    <div class="line"><h2 id="filesTitle">Backup da agenda</h2><button class="close" aria-label="Fechar"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+    <p>Os dados ficam no navegador e podem sumir ao trocar de arquivo ou limpar o histórico. Guarde uma cópia em local seguro.</p>
+    <button class="primary" id="download">Exportar JSON</button>
+    <hr>
+    <label>Restaurar um backup JSON<input type="file" id="file" accept=".json,application/json"></label>
+    <p>A importação substitui toda a agenda. Exporte a versão atual antes de continuar.</p>
+    <button id="restore">Importar backup</button>
+    <p role="alert" id="fileError"></p>
+  </dialog>
+  <template id="entry">
+    <li>
+      <div class="stamp"><time></time><span></span></div>
+      <div class="info"><h3></h3><p></p><strong></strong></div>
+      <div class="actions">
+        <select></select>
+        <button class="message"><svg aria-hidden="true"><use href="#talk"/></svg>Mensagem</button>
+        <button class="edit"><svg aria-hidden="true"><use href="#edit"/></svg>Editar</button>
+      </div>
+    </li>
+  </template>
+  <script type="module" src="src/app.mjs"></script>
+</body>
+</html>

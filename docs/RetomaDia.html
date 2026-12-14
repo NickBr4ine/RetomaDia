@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RetomaDia • Agenda de orçamentos</title>
+  <style>
+:root {
+  --ink: #242243;
+  --violet: #4a3ecc;
+  --tint: #e6e7ff;
+  --red: #b83c20;
+  --dim: #635f78;
+  --rule: #e0e0ef;
+  font: 16px/1.45 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: #fafafe;
+}
+
+* { box-sizing: border-box; }
+[hidden], .sprites { display: none !important; }
+body, h1, h2, h3, p, ul { margin: 0; }
+.wrap { width: min(1040px, 91%); margin: auto; }
+.line, .brand, button, .actions, #tabs { display: flex; align-items: center; }
+.line { justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.brand { font-size: 1.42rem; letter-spacing: -.055em; font-weight: 800; gap: 9px; }
+header { background: white; border-bottom: 1px solid var(--rule); }
+header .wrap { min-height: 80px; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+button {
+  color: var(--violet);
+  background: none;
+  min-height: 42px;
+  border: 0;
+  border-radius: 10px;
+  padding: 7px 12px;
+  justify-content: center;
+  gap: 7px;
+  font-size: .94rem;
+  font-weight: 650;
+}
+button:hover { background: #eeeeff; }
+button:disabled { opacity: .55; cursor: default; }
+button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#backupBtn, .message { border: 1px solid #d0cfeb; }
+.primary { color: white; background: var(--violet); min-height: 48px; padding: 10px 19px; }
+.primary:hover { background: #382da7; }
+:focus-visible { outline: 3px solid #8a5be9; outline-offset: 3px; }
+
+main { padding: 48px 0; }
+#today { font-weight: 600; color: var(--violet); font-size: .94rem; }
+#today::first-letter { text-transform: uppercase; }
+h1, h2, h3 { line-height: 1.18; }
+h1 { margin: 6px 0 0; font-size: clamp(2rem, 5vw, 2.72rem); letter-spacing: -.05em; }
+h2 { font-size: 1.48rem; letter-spacing: -.035em; }
+h3 { font-size: 1.13rem; letter-spacing: -.02em; }
+.mode { color: var(--dim); margin: 13px 0 23px; font-size: .91rem; }
+#mode { text-decoration: underline; text-underline-offset: 4px; }
+#warning { border-left: 4px solid var(--red); padding: 13px; background: #fff1e8; margin-top: 18px; }
+#tabs { flex-wrap: wrap; gap: 5px; padding-bottom: 12px; }
+#tabs button { color: var(--dim); padding: 6px 14px; }
+#tabs span { font-size: .8rem; font-variant-numeric: tabular-nums; min-width: 23px; background: #eaeaf3; border-radius: 7px; padding: 2px 5px; }
+#tabs button[aria-pressed=true] { background: var(--tint); color: #392da8; }
+#tabs button[aria-pressed=true] span { background: white; }
+#empty, #filtered, li { background: white; border: 1px solid var(--rule); }
+#empty { display: flex; align-items: center; justify-content: center; gap: 40px; border-radius: 20px; padding: 64px 24px; }
+.art { width: 240px; max-width: 40%; }
+#empty p { margin: 12px 0 22px; color: var(--dim); max-width: 35ch; }
+#filtered { border-radius: 16px; padding: 48px 20px; text-align: center; }
+ul { list-style: none; padding: 0; }
+li {
+  display: grid;
+  grid-template-columns: 7rem 1fr auto;
+  align-items: center;
+  gap: 20px;
+  border-width: 1px 1px 0;
+  padding: 20px 22px;
+}
+li:first-child { border-radius: 16px 16px 0 0; }
+li:last-child { border-radius: 0 0 16px 16px; border-bottom-width: 1px; }
+li:only-child { border-radius: 16px; }
+.stamp { text-align: center; border-radius: 12px; padding: 11px 3px; background: #efeff7; }
+.atrasado .stamp { color: var(--red); background: #fff0ea; }
+.hoje .stamp { background: var(--tint); color: #3d32ae; }
+.encerrado .stamp { background: #f3f3f7; color: var(--dim); }
+time { display: block; font-weight: 750; font-size: 1.27rem; line-height: 1.2; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+time[data-year] { font-size: .97rem; }
+.stamp span { font-size: .8rem; font-weight: 600; }
+.info { overflow-wrap: anywhere; min-width: 0; }
+.info p { margin: 4px 0; font-size: .94rem; color: var(--dim); }
+.info strong { font-size: .9rem; }
+.actions { gap: 9px; }
+select { border: 1px solid var(--rule); padding: 7px; border-radius: 9px; background: white; min-height: 42px; font-size: .92rem; }
+.hint { color: var(--dim); margin: 22px 0; text-align: center; font-size: .84rem; }
+
+dialog { color: inherit; width: min(450px, 94vw); border: 0; border-radius: 18px; padding: 23px 27px 28px; }
+dialog::backdrop { background: rgb(33 29 74 / 52%); }
+dialog label { display: block; font-size: .94rem; font-weight: 650; margin: 16px 0; }
+dialog p { margin: 16px 0; color: var(--dim); }
+dialog p:empty { margin: 0; }
+dialog [role=alert], #remove { color: var(--red); }
+input, textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  border: 1px solid #b8b8ce;
+  padding: 10px 12px;
+  margin-top: 5px;
+  border-radius: 8px;
+  background: white;
+}
+textarea { resize: vertical; }
+hr { margin: 24px 0; border: 0; border-top: 1px solid var(--rule); }
+#fields .primary { margin-left: auto; }
+
+@media (max-width: 850px) {
+  li { grid-template-columns: 6rem minmax(0, 1fr); gap: 14px; }
+  .actions { grid-column: 1/-1; justify-content: flex-end; }
+  .mode { gap: 2px; }
+  #mode { padding-left: 0; }
+  #tabs { gap: 3px; }
+  #tabs button { font-size: .86rem; padding: 6px 9px; }
+}
+@media (max-width: 610px) {
+  header .wrap { min-height: 66px; }
+  main { padding: 24px 0; }
+  .heading { align-items: flex-start; flex-direction: column; }
+  #create { width: 100%; }
+  .mode { margin-bottom: 10px; font-size: .86rem; }
+  #empty { flex-direction: column; gap: 14px; padding: 20px 18px 26px; text-align: center; }
+  .art { max-width: 145px; }
+  #first { margin: auto; }
+  #empty h2 { font-size: 1.25rem; }
+  #tabs button { flex: 1 1 28%; }
+  #tabs span { min-width: 18px; }
+  li { padding: 15px 12px; grid-template-columns: 5.8rem minmax(0, 1fr); }
+  .actions { gap: 4px; justify-content: space-between; flex-wrap: wrap; }
+  .actions button, select { font-size: .84rem; padding: 5px; gap: 4px; }
+  .actions svg { width: 16px; }
+  .brand { font-size: 1.25rem; }
+  #backupBtn { padding: 6px; }
+  dialog { padding: 18px 15px; }
+  dialog h2 { font-size: 1.19rem; }
+  .close { padding: 6px; }
+}
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Nicolas Braine
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</head>
+<body>
+  <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5L9 20l-6 1ZM13 6l5 5"/></symbol>
+    <symbol id="talk" viewBox="0 0 24 24"><path d="M5 17a9 9 0 1 1 4 3l-6 1ZM8 10h8m-8 4h5"/></symbol>
+    <symbol id="backup" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap line">
+      <div class="brand">
+        <svg aria-hidden="true" viewBox="0 0 40 40" width="38" height="38">
+          <rect x="2" y="5" width="36" height="33" rx="10" fill="#4a3ecc"/>
+          <path d="M12 3v7m16-7v7" stroke="#a49bf9" stroke-width="5" stroke-linecap="round"/>
+          <path d="m15 16-5 5 5 5m-4-5h13a5 5 0 0 1 0 10h-4" stroke="white" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>RetomaDia
+      </div>
+      <button id="backupBtn"><svg aria-hidden="true"><use href="#backup"/></svg>Backup</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="line heading">
+      <div><p id="today"></p><h1>Minha agenda</h1></div>
+      <button class="primary" id="create"><svg aria-hidden="true"><use href="#plus"/></svg>Novo retorno</button>
+    </div>
+    <p id="warning" role="alert" hidden></p>
+    <div class="line mode">
+      <span id="modeText">Seus orçamentos ficam só neste navegador. Faça backups regulares.</span>
+      <button id="mode">Ver demonstração</button>
+    </div>
+    <div id="tabs" role="group" aria-label="Filtrar retornos"></div>
+    <div id="empty" hidden>
+      <svg class="art" viewBox="0 0 260 200" aria-hidden="true" fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M28 127C4 45 101-2 185 24c82 25 68 139 4 152C98 195 38 170 28 127Z" fill="#e6e7ff"/>
+        <g transform="rotate(-8 125 100)" stroke="#242243" stroke-width="3">
+          <path d="M60 62Q60 42 78 42h104q17 0 17 16v91q0 17-17 17H80q-20 0-20-17Z" fill="#ababef"/>
+          <path d="M54 51q0-16 17-16h106q15 0 15 15v76l-32 30H69q-15 0-15-16Z" fill="white"/>
+          <path d="M54 70V51q0-16 17-16h106q15 0 15 15v20Z" fill="#4a3ecc"/>
+          <path d="M160 156v-16q0-14 13-14h19Z" fill="#ffb08d"/>
+          <path d="M79 48q-5-27 5-27 11-1 11 14m54 13q-5-27 5-27 11-1 11 14"/>
+          <g stroke="#c4c1e7" stroke-width="5"><path d="M78 89h12m13 0h12m13 0h12m13 0h12M78 111h12m13 0h12m38 0h12M78 133h12m13 0h12m13 0h12"/></g>
+          <path d="m124 110 8 8 14-18" stroke-width="5" stroke="#4a3ecc"/>
+        </g>
+        <path d="m201 34 5-13m6 24 14-9m-10 22 14 1M30 111l-11-6m12 21-13 3" stroke="#b83c20" stroke-width="4"/>
+      </svg>
+      <div><h2>Nenhum retorno agendado</h2><p>Enviou um orçamento? Anote quando voltar a falar com o cliente.</p>
+        <button class="primary" id="first">Agendar primeiro retorno</button>
+      </div>
+    </div>
+    <p id="filtered" hidden>Nenhum retorno neste filtro.</p>
+    <ul id="list"></ul>
+    <p class="hint">A agenda não envia mensagens nem notificações.</p>
+  </main>
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <form id="fields">
+      <div class="line"><h2 id="editorTitle">Novo retorno</h2><button class="close" type="button" aria-label="Fechar"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+      <label>Apelido do cliente<input id="client" required maxlength="60" placeholder="Ex. Ateliê Ipê" autofocus></label>
+      <label>Serviço<input id="service" required maxlength="100" placeholder="Ex. Pintura da fachada"></label>
+      <label>Data do retorno<input type="date" min="1000-01-01" max="9999-12-31" id="date" required></label>
+      <label>Valor em R$ (opcional)<input id="value" inputmode="decimal" placeholder="Ex. 250,50"></label>
+      <p id="formError" role="alert"></p>
+      <div class="line"><button id="remove" type="button">Excluir</button><button class="primary">Salvar retorno</button></div>
+    </form>
+  </dialog>
+  <dialog id="contact" aria-labelledby="messageTitle">
+    <div class="line"><h2 id="messageTitle">Mensagem de retorno</h2><button class="close" aria-label="Fechar"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+    <label>Revise o texto antes de copiar<textarea id="content" rows="6"></textarea></label>
+    <button class="primary" id="copy">Copiar mensagem</button>
+    <p id="copyResult" role="status"></p>
+  </dialog>
+  <dialog id="files" aria-labelledby="filesTitle">
+    <div class="line"><h2 id="filesTitle">Backup da agenda</h2><button class="close" aria-label="Fechar"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+    <p>Os dados ficam no navegador e podem sumir ao trocar de arquivo ou limpar o histórico. Guarde uma cópia em local seguro.</p>
+    <button class="primary" id="download">Exportar JSON</button>
+    <hr>
+    <label>Restaurar um backup JSON<input type="file" id="file" accept=".json,application/json"></label>
+    <p>A importação substitui toda a agenda. Exporte a versão atual antes de continuar.</p>
+    <button id="restore">Importar backup</button>
+    <p role="alert" id="fileError"></p>
+  </dialog>
+  <template id="entry">
+    <li>
+      <div class="stamp"><time></time><span></span></div>
+      <div class="info"><h3></h3><p></p><strong></strong></div>
+      <div class="actions">
+        <select></select>
+        <button class="message"><svg aria-hidden="true"><use href="#talk"/></svg>Mensagem</button>
+        <button class="edit"><svg aria-hidden="true"><use href="#edit"/></svg>Editar</button>
+      </div>
+    </li>
+  </template>
+  <script type="module">
+const categories = Object.freeze(['atrasado', 'hoje', 'proximo', 'encerrado'])
+const states = Object.freeze({ aberto: 'Em aberto', ganho: 'Ganho', perdido: 'Perdido' })
+const capacity = 1000
+
+function localDate(now = new Date(), offset = 0) {
+  const date = new Date(now)
+  date.setDate(date.getDate() + offset)
+  const pad = n => String(n).padStart(2, '0')
+  return [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join('-')
+}
+
+function validDate(value) {
+  return typeof value === 'string' && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) &&
+    localDate(new Date(value + 'T12:00:00')) === value
+}
+
+function parseAmount(text) {
+  const value = text.trim()
+  if (!value) return null
+  if (!/^\d{1,7}([,.]\d{1,2})?$/.test(value)) {
+    throw new Error('Digite até 7 algarismos e 2 casas decimais, sem separar os milhares.')
+  }
+  const [whole, fraction = ''] = value.split(/[.,]/)
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+}
+
+function validText(value, limit) {
+  return typeof value === 'string' && value.length > 0 && value.length <= limit &&
+    value === value.trim() && !/[\u0000-\u001f]/.test(value)
+}
+
+function validate(records) {
+  if (!Array.isArray(records) || records.length > capacity) {
+    throw new Error('A agenda aceita até 1.000 retornos.')
+  }
+  const ids = new Set()
+  for (const [index, record] of records.entries()) {
+    if (!record || Object.keys(record).length !== 6 ||
+        !Number.isInteger(record.id) || record.id < 1 || record.id > 1e9 || ids.has(record.id) ||
+        !validText(record.client, 60) || !validText(record.service, 100) ||
+        !validDate(record.date) || typeof record.status !== 'string' || !Object.hasOwn(states, record.status) ||
+        !(record.cents === null || (Number.isInteger(record.cents) && record.cents >= 0 && record.cents <= 999999999))) {
+      throw new Error(`Retorno ${index + 1} inválido. Confira apelido, serviço, data, valor e situação.`)
+    }
+    ids.add(record.id)
+  }
+  return records
+}
+
+function encode(records) {
+  return JSON.stringify({ format: 'retomadia', version: 1, records: validate(records) })
+}
+
+function decode(text) {
+  let data
+  try {
+    data = JSON.parse(text)
+  } catch {
+    throw new Error('Arquivo inválido. Escolha um backup JSON do RetomaDia.')
+  }
+  if (data?.format !== 'retomadia' || data.version !== 1 || Object.keys(data).length !== 3) {
+    throw new Error('Formato incompatível. Escolha um backup do RetomaDia, versão 1.')
+  }
+  return validate(data.records)
+}
+
+function category(record, today) {
+  if (record.status !== 'aberto') return 'encerrado'
+  if (record.date < today) return 'atrasado'
+  return record.date === today ? 'hoje' : 'proximo'
+}
+
+function triage(records, today = localDate()) {
+  if (!Array.isArray(records) || records.length > capacity) throw new Error('Informe até 1.000 retornos.')
+  if (!validDate(today)) throw new Error('Data de referência inválida.')
+  return Array.from(records, (record, index) => {
+    if (!record || !validDate(record.date) || typeof record.status !== 'string' || !Object.hasOwn(states, record.status)) {
+      throw new Error(`Retorno ${index + 1} com data ou situação inválida.`)
+    }
+    return { ...record, category: category(record, today) }
+  }).sort((a, b) => categories.indexOf(a.category) - categories.indexOf(b.category) || a.date.localeCompare(b.date))
+}
+
+function upsert(records, data, id = null) {
+  if (id !== null) {
+    if (!records.some(r => r.id === id)) throw new Error('Retorno não encontrado.')
+    return validate(records.map(r => r.id === id ? { ...r, ...data, id } : r))
+  }
+  const ids = new Set(records.map(r => r.id))
+  let next = 1
+  while (ids.has(next)) next++
+  return validate([...records, { status: 'aberto', ...data, id: next }])
+}
+
+function message(record) {
+  if (!record || !validText(record.client, 60) || !validText(record.service, 100)) {
+    throw new Error('Apelido ou serviço inválido.')
+  }
+  return `Olá, ${record.client}! Tudo bem? Queria saber se você conseguiu avaliar o orçamento de ${record.service}. Se tiver alguma dúvida, estou à disposição!`
+}
+
+function examples(now = new Date()) {
+  return [
+    ['Ateliê Ipê', 'Pintura da fachada', -2, 128000, 'aberto'],
+    ['Café do Pátio', 'Fotos para o cardápio', 0, 48000, 'aberto'],
+    ['Estúdio Luar', 'Instalação de luminárias', 0, null, 'aberto'],
+    ['Oficina Norte', 'Manutenção do portão', 3, 32550, 'aberto'],
+    ['Casa do Jardim', 'Projeto de irrigação', -6, 92000, 'ganho']
+  ].map(([client, service, offset, cents, status], i) =>
+    ({ id: i + 1, client, service, date: localDate(now, offset), cents, status }))
+}
+
+
+const el = id => document.getElementById(id)
+const storageKey = 'retomadia.v1'
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+const labels = { todos: 'Todos', atrasado: 'Atrasados', hoje: 'Hoje', proximo: 'Próximos', encerrado: 'Encerrados' }
+const badges = { atrasado: 'Atrasado', hoje: 'Hoje', proximo: 'Próximo', encerrado: 'Encerrado' }
+
+let personal = []
+let demo = null
+let filter = 'todos'
+let editing = null
+let today = localDate()
+let snapshot = null
+let temporary = false
+
+function warn(text) {
+  temporary = true
+  el('warning').textContent = text + ' As novas alterações ficam só nesta aba. Exporte um backup antes de sair.'
+  el('warning').hidden = false
+}
+
+try {
+  snapshot = localStorage.getItem(storageKey)
+  if (snapshot !== null) personal = decode(snapshot)
+} catch {
+  warn('Não foi possível ler a agenda local. Os dados anteriores foram preservados.')
+}
+
+const active = () => demo ?? personal
+
+function save(records) {
+  if (demo !== null) {
+    demo = records
+  } else {
+    personal = records
+    if (!temporary) {
+      try {
+        if (localStorage.getItem(storageKey) !== snapshot) {
+          warn('Outra aba alterou a agenda. Suas mudanças não vão sobrescrever a outra versão.')
+        } else {
+          const text = encode(records)
+          localStorage.setItem(storageKey, text)
+          snapshot = text
+        }
+      } catch {
+        warn('O navegador não permitiu salvar a agenda.')
+      }
+    }
+  }
+  render()
+}
+
+function row(record) {
+  const item = el('entry').content.firstElementChild.cloneNode(true)
+  const find = selector => item.querySelector(selector)
+  const [year, month, day] = record.date.split('-')
+  const stamp = find('time')
+  stamp.dateTime = record.date
+  if (!today.startsWith(year)) stamp.dataset.year = year
+  stamp.textContent = day + '/' + month + (today.startsWith(year) ? '' : '/' + year)
+  item.className = record.category
+  find('.stamp span').textContent = badges[record.category]
+  find('h3').textContent = record.client
+  find('.info p').textContent = record.service
+  find('strong').textContent = record.cents === null ? '' : currency.format(record.cents / 100)
+
+  const status = find('select')
+  status.setAttribute('aria-label', 'Situação do orçamento de ' + record.client)
+  for (const [value, label] of Object.entries(states)) status.add(new Option(label, value))
+  status.value = record.status
+  status.onchange = () => {
+    save(upsert(active(), { status: status.value }, record.id))
+    document.getElementById('status-' + record.id)?.focus()
+  }
+  status.id = 'status-' + record.id
+  find('.edit').onclick = () => edit(record)
+  find('.message').onclick = () => {
+    el('content').value = message(record)
+    el('copyResult').textContent = ''
+    el('contact').showModal()
+    el('content').select()
+  }
+  return item
+}
+
+function render() {
+  today = localDate()
+  el('today').textContent = new Date(today + 'T12:00:00').toLocaleDateString('pt-BR', { dateStyle: 'full' })
+  const sample = demo !== null
+  document.querySelector('h1').textContent = sample ? 'Agenda de exemplo' : 'Minha agenda'
+  el('mode').textContent = sample ? 'Sair da demonstração' : 'Ver demonstração'
+  el('modeText').textContent = sample ? 'Demonstração com dados fictícios. Alterações serão descartadas.' :
+    temporary ? 'Agenda temporária. Exporte um backup antes de fechar.' :
+    'Seus orçamentos ficam só neste navegador. Faça backups regulares.'
+  el('backupBtn').disabled = sample
+
+  const sorted = triage(active(), today)
+  const tabs = el('tabs')
+  tabs.replaceChildren()
+  for (const [key, label] of Object.entries(labels)) {
+    const tab = document.createElement('button')
+    const count = document.createElement('span')
+    count.textContent = sorted.filter(r => key === 'todos' || r.category === key).length
+    tab.textContent = label + ' '
+    tab.append(count)
+    tab.setAttribute('aria-pressed', filter === key)
+    tab.onclick = () => {
+      filter = key
+      render()
+      tabs.querySelector('[aria-pressed=true]').focus()
+    }
+    tabs.append(tab)
+  }
+  const visible = sorted.filter(r => filter === 'todos' || r.category === filter)
+  el('list').replaceChildren(...visible.map(row))
+  el('empty').hidden = !!sorted.length
+  el('filtered').hidden = !sorted.length || !!visible.length
+}
+
+function edit(record = null) {
+  editing = record?.id ?? null
+  el('editorTitle').textContent = editing ? 'Editar retorno' : 'Novo retorno'
+  el('remove').hidden = !editing
+  el('client').value = record?.client ?? ''
+  el('service').value = record?.service ?? ''
+  el('date').value = record?.date ?? localDate()
+  el('value').value = record?.cents == null ? '' : (record.cents / 100).toFixed(2).replace('.', ',')
+  el('formError').textContent = ''
+  el('editor').showModal()
+}
+
+el('create').onclick = el('first').onclick = () => edit()
+el('fields').onsubmit = event => {
+  event.preventDefault()
+  try {
+    const records = upsert(active(), {
+      client: el('client').value.trim(),
+      service: el('service').value.trim(),
+      date: el('date').value,
+      cents: parseAmount(el('value').value)
+    }, editing)
+    filter = 'todos'
+    save(records)
+    el('editor').close()
+  } catch (error) {
+    el('formError').textContent = error.message
+  }
+}
+
+el('remove').onclick = () => {
+  if (!confirm('Excluir este retorno da agenda? Esta ação não pode ser desfeita.')) return
+  save(active().filter(r => r.id !== editing))
+  el('editor').close()
+}
+
+el('mode').onclick = () => {
+  demo = demo === null ? examples() : null
+  filter = 'todos'
+  render()
+}
+
+el('copy').onclick = async () => {
+  const field = el('content')
+  field.select()
+  try {
+    await navigator.clipboard.writeText(field.value)
+    el('copyResult').textContent = 'Mensagem copiada. Nada foi enviado.'
+  } catch {
+    field.focus()
+    field.select()
+    el('copyResult').textContent = 'Cópia automática bloqueada. Use Ctrl+C, ⌘+C ou toque no texto selecionado e escolha Copiar.'
+  }
+}
+
+el('backupBtn').onclick = () => {
+  el('file').value = ''
+  el('fileError').textContent = ''
+  el('files').showModal()
+}
+
+el('download').onclick = () => {
+  const link = document.createElement('a')
+  link.download = 'retomadia-' + localDate() + '.json'
+  link.href = URL.createObjectURL(new Blob([encode(personal)], { type: 'application/json' }))
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+}
+
+el('restore').onclick = async () => {
+  el('fileError').textContent = ''
+  const file = el('file').files[0]
+  if (!file || file.size > 2 * 1024 * 1024) {
+    el('fileError').textContent = 'Selecione um backup JSON com até 2 MB.'
+    return
+  }
+  el('restore').disabled = true
+  try {
+    const records = decode(await file.text())
+    if (!el('files').open || file !== el('file').files[0]) return
+    if (!confirm(`Substituir os ${personal.length} retornos atuais pelos ${records.length} do backup?`)) return
+    filter = 'todos'
+    save(records)
+    el('files').close()
+  } catch (error) {
+    el('fileError').textContent = error.message
+  } finally {
+    el('restore').disabled = false
+  }
+}
+
+for (const button of document.querySelectorAll('.close')) {
+  button.onclick = () => button.closest('dialog').close()
+}
+const refresh = () => { if (localDate() !== today) render() }
+window.addEventListener('focus', refresh)
+setInterval(refresh, 60000)
+render()
+</script>
+</body>
+</html>
